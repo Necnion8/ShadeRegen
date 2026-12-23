@@ -21,6 +21,9 @@ regen:
     nether: resource_nether
     the_end: resource_the_end
 
+  # プレイヤーを退避させるワールド (nullでサーバー初期ワールド)
+  safe-world: null
+
   # 自動実行 (未実装)
   autorun:
     enabled: false

@@ -9,7 +9,9 @@ import com.gmail.necnionch.myplugin.shaderegen.bukkit.util.FileUtil;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.world.WorldManager;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.world.impl.MV2_4_Impl;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.world.impl.MV5_Impl;
+import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
@@ -17,7 +19,9 @@ import org.jetbrains.annotations.Nullable;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -68,6 +72,27 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
             }
         }
         return true;
+    }
+
+    private void teleportToSafe(Collection<Player> players, List<String> excludeWorldNames) {
+        if (players.isEmpty()) return;
+
+        String worldName = config.getRegenSafeWorld();
+        World world = null;
+        if (worldName != null && !excludeWorldNames.contains(worldName)) {
+            world = getServer().getWorld(worldName);
+        }
+        if (world == null && !getServer().getWorlds().isEmpty()) {
+            world = getServer().getWorlds().get(0);
+        }
+
+        if (world == null) {
+            getLogger().warning("Unable to find safe world: " + Optional.ofNullable(worldName).orElse("(default)"));
+            return;
+        }
+
+        Location location = world.getSpawnLocation();
+        players.forEach(p -> p.teleport(location));
     }
 
 
@@ -131,15 +156,21 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
             return CompletableFuture.allOf(
                     // 1. アンロード
                     worldNames.stream()
-                            .map(name -> worldManager.unloadAndRemoveWorld(name).whenComplete((r, err) -> {
-                                if (err != null) {
-                                    getLogger().log(Level.SEVERE, "Failed to unload/remove world: " + name, err);
-                                    fails.set(true);
-                                } else if (!r) {
-                                    getLogger().warning("Failed to unload/remove world: " + name);
-                                    fails.set(true);
+                            .map(name -> {
+                                World world = getServer().getWorld(name);
+                                if (world != null) {
+                                    teleportToSafe(world.getPlayers(), worldNames);
                                 }
-                            })).toArray(CompletableFuture[]::new))
+                                return worldManager.unloadAndRemoveWorld(name).whenComplete((r, err) -> {
+                                    if (err != null) {
+                                        getLogger().log(Level.SEVERE, "Failed to unload/remove world: " + name, err);
+                                        fails.set(true);
+                                    } else if (!r) {
+                                        getLogger().warning("Failed to unload/remove world: " + name);
+                                        fails.set(true);
+                                    }
+                                });
+                            }).toArray(CompletableFuture[]::new))
                     .whenComplete((v, err) -> {
                         if (err != null) {
                             throw new RuntimeException("Failed to unload/remove worlds", err);

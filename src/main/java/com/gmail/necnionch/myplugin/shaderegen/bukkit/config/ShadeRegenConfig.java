@@ -47,6 +47,10 @@ public class ShadeRegenConfig extends BukkitConfiguration {
         return getRegenName("the_end");
     }
 
+    public @Nullable String getRegenSafeWorld() {
+        return config.getString("regen.safe-world");
+    }
+
 
     public static class GenerateServer {
 
