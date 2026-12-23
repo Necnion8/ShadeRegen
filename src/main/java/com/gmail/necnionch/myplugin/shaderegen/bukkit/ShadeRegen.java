@@ -32,6 +32,8 @@ public interface ShadeRegen {
      */
     boolean startPregen(@Nullable ShadeGenerator.ProgressListener listener);
 
+    boolean isRunningRegen();
+
     /**
      * @see #startPregen(ShadeGenerator.ProgressListener)
      */

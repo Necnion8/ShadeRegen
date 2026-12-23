@@ -21,7 +21,7 @@ public class ShadeGenerator {
     private final File worldNormalDirectory;
     private final File worldNetherDirectory;
     private final File worldTheEndDirectory;
-    private ServerWrapper wrapper;
+    private @Nullable ServerWrapper wrapper;
 
     public ShadeGenerator(File workingDirectory, ShadeRegenConfig.GenerateServer config, Logger logger) {
         this.workingDirectory = new File(workingDirectory, "generate-server");
@@ -141,7 +141,7 @@ public class ShadeGenerator {
         wrapper.kill();
     }
 
-    public ServerWrapper getServerWrapper() {
+    public @Nullable ServerWrapper getServerWrapper() {
         return wrapper;
     }
 
@@ -158,6 +158,7 @@ public class ShadeGenerator {
     }
 
 
+    @SuppressWarnings("unused")
     public enum Status {
         SERVER_PREPARING(0),
         SERVER_STARTING(1),

@@ -4,6 +4,7 @@ import com.gmail.necnionch.myplugin.shaderegen.bukkit.command.BukkitCommand;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.command.MainCommand;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.config.ShadeRegenConfig;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.listener.PlayerEventListener;
+import com.gmail.necnionch.myplugin.shaderegen.bukkit.regen.ServerWrapper;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.regen.ShadeGenerator;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.util.AutorunScheduler;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.util.FileUtil;
@@ -105,7 +106,7 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
 
     private final ShadeRegen impl = new ShadeRegen() {
 
-        private boolean running;
+        private boolean runningRegen;
 
         @Override
         public ShadeRegenConfig getConfig() {
@@ -120,6 +121,10 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
         @Override
         public AutorunScheduler getScheduler() {
             return scheduler;
+        }
+
+        public boolean isRunningRegen() {
+            return Optional.ofNullable(generator.getServerWrapper()).map(ServerWrapper::isAlive).orElse(false);
         }
 
         @Override
@@ -151,12 +156,12 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
 
         @Override
         public boolean isRunning() {
-            return running;
+            return runningRegen;
         }
 
         @Override
         public CompletableFuture<Boolean> regenerate() {
-            if (running) {
+            if (runningRegen) {
                 getLogger().warning("Already running!");
                 return CompletableFuture.completedFuture(false);
             }
@@ -176,7 +181,7 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
             }
 
             getLogger().info("Start Regenerating: " + String.join(", ", worldNames));
-            running = true;
+            runningRegen = true;
             scheduler.cancel();
 
             AtomicBoolean fails = new AtomicBoolean(false);
@@ -291,7 +296,7 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
                     }, normalExecutor)
 
                     .handleAsync((v, err) -> {
-                        running = false;
+                        runningRegen = false;
                         scheduler.queue();
 
                         if (err != null) {
