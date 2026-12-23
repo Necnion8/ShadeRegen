@@ -6,10 +6,13 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
-import java.util.Locale;
-import java.util.Optional;
+import java.util.*;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public class AutorunConfig {
 
@@ -20,6 +23,7 @@ public class AutorunConfig {
     private int monthly;
     private DayOfWeek weekly;
     private LocalTime time;
+    private final List<Integer> alertTimings = new ArrayList<>();
 
     public AutorunConfig(Supplier<ConfigurationSection> config) {
         this.config = config;
@@ -55,7 +59,7 @@ public class AutorunConfig {
             }
 
         } else if (Frequency.WEEKLY == frequency) {
-            tmp = Optional.ofNullable(config.get().getString("weekly")).orElse("");
+            tmp = Optional.ofNullable(config.get().getString("timing.weekly")).orElse("");
             try {
                 weekly = DayOfWeek.valueOf(tmp.toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException e) {
@@ -64,7 +68,7 @@ public class AutorunConfig {
             }
         }
 
-        tmp = Optional.ofNullable(config.get().getString("time")).orElse("00:00");
+        tmp = Optional.ofNullable(config.get().getString("timing.time")).orElse("00:00");
         try {
             time = LocalTime.parse(tmp);
         } catch (DateTimeParseException e) {
@@ -75,6 +79,9 @@ public class AutorunConfig {
         if (invalidSetting && config.get().getBoolean("enabled")) {
             log.severe("Autorun is disabled");
         }
+
+        alertTimings.clear();
+        alertTimings.addAll(loadListTimings(log, config.get().getStringList("alert.timings")));
     }
 
     public boolean isEnabled() {
@@ -101,6 +108,85 @@ public class AutorunConfig {
         return time;
     }
 
+    public boolean isAlertMessage() {
+        return config.get().getBoolean("alert.message-enabled", true);
+    }
+
+    public boolean isAlertBossBar() {
+        return config.get().getBoolean("alert.bossbar-enabled", true);
+    }
+
+    public List<Integer> alertTimings() {
+        return alertTimings;
+    }
+
+    public String getAlertMessageText() {
+        return config.get().getString("alert.message", "&eワールド再生成まで残り &6%s &eです");
+    }
+
+    public String getAlertBossBarTitle() {
+        return config.get().getString("alert.bossbar", "&bワールド再生成まで %s");
+    }
+
+
+    private List<Integer> loadListTimings(Logger log, List<String> texts) {
+        Pattern pattern = Pattern.compile("^(\\d+)([hms])$", Pattern.CASE_INSENSITIVE);
+        List<Integer> values = new ArrayList<>();
+
+        for (String text : texts) {
+            if (text == null) continue;
+            text = text.trim();
+
+            try {
+                values.add(Integer.parseInt(text));
+                continue;
+            } catch (NumberFormatException ignored) {
+            }
+
+            Matcher matcher = pattern.matcher(text);
+            if (!matcher.matches()) {
+                log.warning("Invalid time format: " + text);
+                continue;
+            }
+
+            try {
+                int amount = Integer.parseInt(matcher.group(1));
+                int multiplier;
+                switch (matcher.group(2).toLowerCase(Locale.ROOT)) {
+                    case "h": {
+                        multiplier = 3600;
+                        break;
+                    }
+                    case "m": {
+                        multiplier = 60;
+                        break;
+                    }
+                    case "s": {
+                        multiplier = 1;
+                        break;
+                    }
+                    default: {
+                        throw new IllegalArgumentException();
+                    }
+                }
+                values.add(Math.multiplyExact(amount, multiplier));
+
+            } catch (ArithmeticException | IllegalArgumentException e) {
+                log.warning("Invalid time format: " + text);
+            }
+        }
+
+        values.removeIf(value -> value < 0);
+        if (values.isEmpty()) {
+            IntStream.rangeClosed(1, 10).forEach(values::add);
+            values.add(10 * 60);
+        }
+
+        return values.stream()
+                .distinct()
+                .sorted(Comparator.reverseOrder())
+                .collect(Collectors.toList());
+    }
 
     public enum Frequency {
         MONTHLY,

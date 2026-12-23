@@ -2,6 +2,7 @@ package com.gmail.necnionch.myplugin.shaderegen.bukkit;
 
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.config.ShadeRegenConfig;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.regen.ShadeGenerator;
+import com.gmail.necnionch.myplugin.shaderegen.bukkit.util.AutorunScheduler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
@@ -16,6 +17,8 @@ public interface ShadeRegen {
     ShadeRegenConfig getConfig();
 
     ShadeGenerator getGenerator();
+
+    AutorunScheduler getScheduler();
 
     /**
      * 再生成ワールドの設定に基づき、事前生成が必要なら true を返します
@@ -38,5 +41,7 @@ public interface ShadeRegen {
      * 連携しているマルチワールドプラグインを介して、設定ワールドを再生成します
      */
     CompletableFuture<Boolean> regenerate();
+
+    boolean isRunning();
 
 }

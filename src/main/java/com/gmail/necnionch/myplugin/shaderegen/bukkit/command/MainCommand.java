@@ -30,7 +30,9 @@ public class MainCommand extends Command {
     }
 
     private void reload(Context context) {
+        regen.getScheduler().cancel();
         regen.getConfig().load();
+        regen.getScheduler().queue();
     }
 
 

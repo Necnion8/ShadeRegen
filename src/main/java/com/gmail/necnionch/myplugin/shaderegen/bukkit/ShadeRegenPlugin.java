@@ -5,6 +5,7 @@ import com.gmail.necnionch.myplugin.shaderegen.bukkit.command.MainCommand;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.config.ShadeRegenConfig;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.listener.PlayerEventListener;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.regen.ShadeGenerator;
+import com.gmail.necnionch.myplugin.shaderegen.bukkit.util.AutorunScheduler;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.util.FileUtil;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.world.WorldManager;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.world.impl.MV2_4_Impl;
@@ -32,6 +33,7 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
     private final BukkitCommand.Compat compat = BukkitCommand.compat(this);
     private final ShadeRegenConfig config = new ShadeRegenConfig(this);
     private final ShadeGenerator generator = new ShadeGenerator(getDataFolder(), config.generateServer, getLogger());
+    private final AutorunScheduler scheduler = new AutorunScheduler(this, config.autorun, this::onSchedule);
     private WorldManager worldManager;
 
     @Override
@@ -44,6 +46,7 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(new PlayerEventListener(impl), this);
         compat.register(new MainCommand("shaderegen", impl));
 
+        scheduler.queue();
         if (config.pregenTimings.startup()) {
             // サーバーの起動完了を待たずに非同期タスクを開始できないので同期的に実行を開始する
             if (impl.needsPregen())
@@ -53,6 +56,7 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        scheduler.cancel();
         compat.close();
         generator.close();
         worldManager = null;
@@ -95,8 +99,14 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
         players.forEach(p -> p.teleport(location));
     }
 
+    private void onSchedule() {
+        impl.regenerate();
+    }
 
     private final ShadeRegen impl = new ShadeRegen() {
+
+        private boolean running;
+
         @Override
         public ShadeRegenConfig getConfig() {
             return config;
@@ -105,6 +115,11 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
         @Override
         public ShadeGenerator getGenerator() {
             return generator;
+        }
+
+        @Override
+        public AutorunScheduler getScheduler() {
+            return scheduler;
         }
 
         @Override
@@ -135,7 +150,17 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
         }
 
         @Override
+        public boolean isRunning() {
+            return running;
+        }
+
+        @Override
         public CompletableFuture<Boolean> regenerate() {
+            if (running) {
+                getLogger().warning("Already running!");
+                return CompletableFuture.completedFuture(false);
+            }
+
             String normalName = config.getRegenName();
             String netherName = config.getRegenNameNether();
             String theEndName = config.getRegenNameTheEnd();
@@ -151,6 +176,8 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
             }
 
             getLogger().info("Start Regenerating: " + String.join(", ", worldNames));
+            running = true;
+            scheduler.cancel();
 
             AtomicBoolean fails = new AtomicBoolean(false);
             return CompletableFuture.allOf(
@@ -263,7 +290,10 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
 
                     }, normalExecutor)
 
-                    .handle((v, err) -> {
+                    .handleAsync((v, err) -> {
+                        running = false;
+                        scheduler.queue();
+
                         if (err != null) {
                             getLogger().log(Level.SEVERE, "Failed to regenerate", err);
                             return false;
@@ -272,8 +302,9 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
                         if (config.pregenTimings.worldRegen()) {
                             startPregenAsync(null);
                         }
+
                         return true;
-                    });
+                    }, normalExecutor);
         }
     };
 

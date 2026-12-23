@@ -33,3 +33,25 @@ regen:
       monthly: 1  # 毎月1日
       weekly: monday  # 毎週月曜日
       time: "00:00"  # 00:00 に実行
+
+    # 通知
+    alert:
+      message-enabled: true
+      bossbar-enabled: true
+      message: "&eワールド再生成まで残り &6%s &eです"
+      bossbar: "&bワールド再生成まで %s"
+      timings:
+        - 1h
+        - 15m
+        - 5m
+        - 1m
+        - 10s
+        - 9s
+        - 8s
+        - 7s
+        - 6s
+        - 5s
+        - 4s
+        - 3s
+        - 2s
+        - 1s
