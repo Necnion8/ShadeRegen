@@ -29,10 +29,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -255,17 +252,24 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
             getLogger().info("Start Regenerating: " + String.join(", ", worldNames));
             runningRegen = true;
             scheduler.cancel();
+            Map<String, Object> worldOptions = new HashMap<>();
             getServer().getPluginManager().callEvent(new ShadeRegenStartEvent(worldNames));
 
             AtomicBoolean fails = new AtomicBoolean(false);
             return CompletableFuture.allOf(
-                    // 1. アンロード
+                    // 1. 設定の保存とアンロード
                     worldNames.stream()
                             .map(name -> {
                                 World world = getServer().getWorld(name);
                                 if (world != null) {
                                     teleportToSafe(world.getPlayers(), worldNames);
                                 }
+
+                                Object options = worldManager.getWorldOptions(name);
+                                if (options != null) {
+                                    worldOptions.put(name, options);
+                                }
+
                                 return worldManager.unloadAndRemoveWorld(name).whenComplete((r, err) -> {
                                     if (err != null) {
                                         getLogger().log(Level.SEVERE, "Failed to unload/remove world: " + name, err);
@@ -362,6 +366,11 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
                                     getLogger().log(Level.SEVERE, "Failed to load world: " + worldName, err);
                                 } else if (!r) {
                                     getLogger().warning("Failed to load world: " + worldName);
+                                } else {
+                                    Object option = worldOptions.get(worldName);
+                                    if (option != null) {
+                                        worldManager.applyWorldOptions(worldName, option);
+                                    }
                                 }
                             });
                         }).toArray(CompletableFuture[]::new));

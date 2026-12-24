@@ -2,10 +2,17 @@ package com.gmail.necnionch.myplugin.shaderegen.bukkit.world.impl;
 
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.mvplugins.multiverse.core.MultiverseCoreApi;
+import org.mvplugins.multiverse.core.world.LoadedMultiverseWorld;
 import org.mvplugins.multiverse.core.world.MultiverseWorld;
 import org.mvplugins.multiverse.core.world.WorldManager;
+import org.mvplugins.multiverse.core.world.helpers.DataStore;
+import org.mvplugins.multiverse.core.world.helpers.DataTransfer;
 import org.mvplugins.multiverse.core.world.options.ImportWorldOptions;
+import org.mvplugins.multiverse.core.world.options.KeepWorldSettingsOptions;
+import org.mvplugins.multiverse.core.world.options.RegenWorldOptions;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -61,6 +68,41 @@ public class MV5_Impl implements com.gmail.necnionch.myplugin.shaderegen.bukkit.
                 .flatMap(w -> w.setSpawnLocation(location))
                 .flatMap(v -> worlds.saveWorldsConfig())
                 .isSuccess();
+    }
+
+
+    @Override
+    public @Nullable DataTransfer<LoadedMultiverseWorld> getWorldOptions(String worldName) {
+        return worlds.getLoadedWorld(worldName)
+                .map(w -> transferData(RegenWorldOptions.world(w).keepGameRule(true).keepWorldConfig(true), w))
+                .getOrNull();
+    }
+
+    @Override
+    public boolean applyWorldOptions(String worldName, Object optionsData) {
+        if (!(optionsData instanceof DataTransfer<?>)) return false;
+        //noinspection unchecked
+        DataTransfer<LoadedMultiverseWorld> dataTransfer = (DataTransfer<LoadedMultiverseWorld>) optionsData;
+
+        return worlds.getLoadedWorld(worldName)
+                .peek(dataTransfer::pasteAllTo)
+                .getOrNull() != null;
+    }
+
+    private DataTransfer<LoadedMultiverseWorld> transferData(@NotNull KeepWorldSettingsOptions options, @NotNull LoadedMultiverseWorld world) {
+        DataTransfer<LoadedMultiverseWorld> dataTransfer = new DataTransfer<>();
+
+        if (options.keepWorldConfig()) {
+            dataTransfer.addDataStore(new DataStore.WorldConfigStore(), world);
+        }
+        if (options.keepGameRule()) {
+            dataTransfer.addDataStore(new DataStore.GameRulesStore(), world);
+        }
+        if (options.keepWorldBorder()) {
+            dataTransfer.addDataStore(new DataStore.WorldBorderStore(), world);
+        }
+
+        return dataTransfer;
     }
 
 }

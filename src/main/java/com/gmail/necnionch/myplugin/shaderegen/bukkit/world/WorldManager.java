@@ -31,4 +31,9 @@ public interface WorldManager {
      */
     boolean setSpawnLocation(String worldName, Location location);
 
+
+    @Nullable Object getWorldOptions(String worldName);
+
+    boolean applyWorldOptions(String worldName, Object optionsData);
+
 }
