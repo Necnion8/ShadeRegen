@@ -31,19 +31,17 @@ public class MainCommand extends Command {
             c.addChild("schedule", this::scheduleAutoRun);
             c.addChild("cancel", this::cancelAutoRun);
         });
-        addChild("test", context -> {
-            Player player = (Player) context.getSenderObject();
-            ShadeRegenPlugin plugin = ShadeRegenPlugin.getPlugin(ShadeRegenPlugin.class);
-            SpawnSchematicGenerator generator = plugin.getSpawnSchematicGenerator();
-            boolean result;
-            try {
-                result = generator.generate(player.getWorld(), plugin.getWorldManager(), player.getLocation());
-            } catch (Exception e) {
-                e.printStackTrace();
-                return;
-            }
-            context.send(Component.text("result: " + result));
-
+        addChildApply("debug", c -> {
+            c.addChild("test-gen-schematic", context -> {
+                Player player = (Player) context.getSenderObject();
+                ShadeRegenPlugin plugin = ShadeRegenPlugin.getPlugin(ShadeRegenPlugin.class);
+                SpawnSchematicGenerator generator = plugin.getSpawnSchematicGenerator();
+                try {
+                    generator.generate(player.getWorld(), plugin.getWorldManager(), player.getLocation());
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            });
         });
     }
 

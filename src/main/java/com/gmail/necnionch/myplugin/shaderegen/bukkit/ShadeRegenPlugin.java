@@ -19,6 +19,7 @@ import com.gmail.necnionch.myplugin.shaderegen.bukkit.util.FileUtil;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.world.WorldManager;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.world.impl.MV2_4_Impl;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.world.impl.MV5_Impl;
+import com.google.common.io.ByteStreams;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -29,6 +30,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -50,6 +56,16 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
         compat.init();
         if (!setupMultiverse())
             return;
+
+        if (!getDataFolder().exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            getDataFolder().mkdirs();
+            try {
+                copyResourceFile("spawn.schem", Paths.get(getDataFolder().toString(), "spawn.schem"));
+            } catch (IOException e) {
+                getLogger().warning("Failed to copy spawn.schem: " + e.getMessage());
+            }
+        }
 
         config.load();
         spawnSchematicGenerator = createSpawnSchematicGenerator();
@@ -117,6 +133,15 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
 
     private void onSchedule() {
         impl.regenerate();
+    }
+
+    private void copyResourceFile(String resourceName, Path path) throws IOException {
+        try (InputStream is = Objects.requireNonNull(getClass().getClassLoader().getResourceAsStream(resourceName),
+                "No resource file in plugin: " + resourceName);
+             OutputStream os = Files.newOutputStream(path)) {
+            //noinspection UnstableApiUsage
+            ByteStreams.copy(is, os);
+        }
     }
 
     private SpawnSchematicGenerator createSpawnSchematicGenerator() {
