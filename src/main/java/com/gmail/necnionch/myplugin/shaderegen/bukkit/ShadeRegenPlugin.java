@@ -97,7 +97,7 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
         return true;
     }
 
-    private void teleportToSafe(Collection<Player> players, List<String> excludeWorldNames) {
+    public void teleportToSafe(Collection<Player> players, List<String> excludeWorldNames) {
         if (players.isEmpty()) return;
 
         String worldName = config.getRegenSafeWorld();
