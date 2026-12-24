@@ -20,6 +20,7 @@
 - [KyoriAdventureLib](https://github.com/Necnion8/KyoriAdventureLib) (Paper 1.16.5 以降なら不要)
 - [WorldEdit](https://github.com/enginehub/worldedit) (オプション。v7.x)
 - [WorldGuard](https://github.com/enginehub/worldguard) (オプション。v7.x)
-- [Multiverse-Portal](https://github.com/multiverse/multiverse-portals) (オプション。v4~5)
+- [Multiverse-Portals](https://github.com/multiverse/multiverse-portals) (オプション。v4~5)
 - [HolographicDisplays](https://github.com/filoghost/HolographicDisplays) (オプション。v3.x)
 - [DecentHolograms](https://github.com/DecentSoftware-eu/DecentHolograms) (オプション。v2.10.x)
+- [AdHome](https://github.com/Necnion8/AdHome) (オプション。v1.3.x)

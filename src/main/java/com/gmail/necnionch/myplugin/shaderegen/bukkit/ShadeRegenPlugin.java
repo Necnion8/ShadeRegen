@@ -13,6 +13,7 @@ import com.gmail.necnionch.myplugin.shaderegen.bukkit.spawn.PortalController;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.spawn.ProtectionController;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.spawn.SpawnSchematicGenerator;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.spawn.impl.*;
+import com.gmail.necnionch.myplugin.shaderegen.bukkit.util.AdHomeHook;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.util.AutorunScheduler;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.util.FileUtil;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.world.WorldManager;
@@ -64,6 +65,10 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
             // サーバーの起動完了を待たずに非同期タスクを開始できないので同期的に実行を開始する
             if (impl.needsPregen())
                 impl.startPregen(null);
+        }
+
+        if (AdHomeHook.tryHook(this)) {
+            getLogger().info("Hooked to AdHome");
         }
     }
 
