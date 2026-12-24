@@ -1,7 +1,9 @@
 package com.gmail.necnionch.myplugin.shaderegen.bukkit.world.impl;
 
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.mvplugins.multiverse.core.MultiverseCoreApi;
+import org.mvplugins.multiverse.core.world.MultiverseWorld;
 import org.mvplugins.multiverse.core.world.WorldManager;
 import org.mvplugins.multiverse.core.world.options.ImportWorldOptions;
 
@@ -43,6 +45,22 @@ public class MV5_Impl implements com.gmail.necnionch.myplugin.shaderegen.bukkit.
                 })
                 .onFailure(() -> f.complete(false));
         return f;
+    }
+
+    @Override
+    public Location getSpawnLocation(String worldName) {
+        return worlds.getWorld(worldName)
+                .map(MultiverseWorld::getSpawnLocation)
+                .getOrNull();
+    }
+
+    @Override
+    public boolean setSpawnLocation(String worldName, Location location) {
+        return worlds.getWorld(worldName)
+                .toTry()
+                .flatMap(w -> w.setSpawnLocation(location))
+                .flatMap(v -> worlds.saveWorldsConfig())
+                .isSuccess();
     }
 
 }

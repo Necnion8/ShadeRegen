@@ -1,6 +1,8 @@
 package com.gmail.necnionch.myplugin.shaderegen.bukkit.command;
 
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.ShadeRegen;
+import com.gmail.necnionch.myplugin.shaderegen.bukkit.ShadeRegenPlugin;
+import com.gmail.necnionch.myplugin.shaderegen.bukkit.spawn.SpawnSchematicGenerator;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.md_5.bungee.api.ChatColor;
@@ -28,6 +30,20 @@ public class MainCommand extends Command {
             c.addChild("info", this::infoAutoRun).defaultCommand();
             c.addChild("schedule", this::scheduleAutoRun);
             c.addChild("cancel", this::cancelAutoRun);
+        });
+        addChild("test", context -> {
+            Player player = (Player) context.getSenderObject();
+            ShadeRegenPlugin plugin = ShadeRegenPlugin.getPlugin(ShadeRegenPlugin.class);
+            SpawnSchematicGenerator generator = plugin.getSpawnSchematicGenerator();
+            boolean result;
+            try {
+                result = generator.generate(player.getWorld(), plugin.getWorldManager(), player.getLocation());
+            } catch (Exception e) {
+                e.printStackTrace();
+                return;
+            }
+            context.send(Component.text("result: " + result));
+
         });
     }
 
@@ -86,6 +102,7 @@ public class MainCommand extends Command {
         regen.getScheduler().cancel();
         regen.getConfig().load();
         regen.getScheduler().queue();
+        context.send(Component.text("再読み込みしました", NamedTextColor.GREEN));
     }
 
     private void infoAutoRun(Context context) {

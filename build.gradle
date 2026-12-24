@@ -13,6 +13,12 @@ repositories {
 
     // Multiverse
     maven { url = "https://repo.onarandombox.com/content/groups/public/" }
+
+    // WorldEdit
+    maven { url = "https://maven.enginehub.org/repo/" }
+
+    // DecentHolograms
+    maven { url = "https://jitpack.io" }
 }
 
 dependencies {
@@ -20,6 +26,12 @@ dependencies {
     compileOnly "net.kyori:adventure-api:4.19.0"
     compileOnly "com.onarandombox.multiversecore:Multiverse-Core:4.2.0"
     compileOnly "org.mvplugins.multiverse.core:multiverse-core:5.0.0"
+    compileOnly "com.sk89q.worldedit:worldedit-bukkit:7.2.14"
+    compileOnly "com.onarandombox.multiverseportals:Multiverse-Portals:4.2.0"
+    compileOnly "org.mvplugins.multiverse.portals:multiverse-portals:5.2.0"
+    compileOnly "com.sk89q.worldguard:worldguard-bukkit:7.0.1"
+    compileOnly "com.github.decentsoftware-eu:decentholograms:2.10.2"
+    compileOnly files("./libs/HolographicDisplays.jar")
 }
 
 def targetJavaVersion = 8

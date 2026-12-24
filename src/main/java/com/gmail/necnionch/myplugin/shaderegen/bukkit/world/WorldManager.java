@@ -1,6 +1,8 @@
 package com.gmail.necnionch.myplugin.shaderegen.bukkit.world;
 
+import org.bukkit.Location;
 import org.bukkit.World;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -17,5 +19,16 @@ public interface WorldManager {
      * @return ワールドをロードできたら true を返す
      */
     CompletableFuture<Boolean> importAndLoadWorld(String worldName, World.Environment environment);
+
+    /**
+     * 指定されたワールドのスポーン地点を返します
+     */
+    @Nullable Location getSpawnLocation(String worldName);
+
+    /**
+     * 指定されたワールドのスポーン地点を設定します
+     * @return 正常に変更できたら true を返す
+     */
+    boolean setSpawnLocation(String worldName, Location location);
 
 }

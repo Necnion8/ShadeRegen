@@ -6,6 +6,11 @@ import com.gmail.necnionch.myplugin.shaderegen.bukkit.config.ShadeRegenConfig;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.listener.PlayerEventListener;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.regen.ServerWrapper;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.regen.ShadeGenerator;
+import com.gmail.necnionch.myplugin.shaderegen.bukkit.spawn.HologramController;
+import com.gmail.necnionch.myplugin.shaderegen.bukkit.spawn.PortalController;
+import com.gmail.necnionch.myplugin.shaderegen.bukkit.spawn.ProtectionController;
+import com.gmail.necnionch.myplugin.shaderegen.bukkit.spawn.SpawnSchematicGenerator;
+import com.gmail.necnionch.myplugin.shaderegen.bukkit.spawn.impl.*;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.util.AutorunScheduler;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.util.FileUtil;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.world.WorldManager;
@@ -15,6 +20,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
+import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,6 +34,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
 
@@ -36,6 +43,7 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
     private final ShadeGenerator generator = new ShadeGenerator(getDataFolder(), config.generateServer, getLogger());
     private final AutorunScheduler scheduler = new AutorunScheduler(this, config.autorun, this::onSchedule);
     private WorldManager worldManager;
+    private SpawnSchematicGenerator spawnSchematicGenerator;
 
     @Override
     public void onEnable() {
@@ -44,6 +52,8 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
             return;
 
         config.load();
+        spawnSchematicGenerator = createSpawnSchematicGenerator();
+
         getServer().getPluginManager().registerEvents(new PlayerEventListener(impl), this);
         compat.register(new MainCommand("shaderegen", impl));
 
@@ -61,6 +71,7 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
         compat.close();
         generator.close();
         worldManager = null;
+        spawnSchematicGenerator = null;
     }
 
     private boolean setupMultiverse() {
@@ -102,6 +113,60 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
 
     private void onSchedule() {
         impl.regenerate();
+    }
+
+    private SpawnSchematicGenerator createSpawnSchematicGenerator() {
+        PluginManager mgr = getServer().getPluginManager();
+        Logger log = getLogger();
+
+        PortalController portalController = null;
+        if (mgr.isPluginEnabled("Multiverse-Portals")) {
+            try {
+                portalController = MVPortalV5.init(log);
+            } catch (RuntimeException e) {
+                try {
+                    portalController = MVPortalV2_4.init(log);
+                } catch (RuntimeException ex) {
+                    log.log(Level.WARNING, "Failed to init portal controller", ex);
+                }
+            }
+        }
+
+        ProtectionController protectionController = null;
+        if (mgr.isPluginEnabled("WorldGuard")) {
+            try {
+                protectionController = WorldGuardImpl.init(log);
+            } catch (RuntimeException e) {
+                log.log(Level.WARNING, "Failed to init protection controller", e);
+            }
+        }
+
+        HologramController hologramController = null;
+        if (mgr.isPluginEnabled("DecentHolograms")) {
+            try {
+                hologramController = DecentHologramsImpl.init(log);
+            } catch (RuntimeException e) {
+                log.log(Level.WARNING, "Failed to init hologram controller", e);
+            }
+        } else if (mgr.isPluginEnabled("HolographicDisplays")) {
+            try {
+                hologramController = HolographicDisplaysImpl.init(log);
+            } catch (RuntimeException e) {
+                log.log(Level.WARNING, "Failed to init hologram controller", e);
+            }
+        }
+        return new SpawnSchematicGenerator(
+                this, config.spawnSchematic,
+                portalController, hologramController, protectionController
+        );
+    }
+
+    public SpawnSchematicGenerator getSpawnSchematicGenerator() {
+        return spawnSchematicGenerator;
+    }
+
+    public WorldManager getWorldManager() {
+        return worldManager;
     }
 
     private final ShadeRegen impl = new ShadeRegen() {
@@ -297,6 +362,18 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
 
                     .handleAsync((v, err) -> {
                         runningRegen = false;
+
+                        if (spawnSchematicGenerator != null && config.getRegenName() != null && worldNames.contains(config.getRegenName())) {
+                            World world = getServer().getWorld(config.getRegenName());
+                            if (world != null) {
+                                try {
+                                    spawnSchematicGenerator.generate(world, worldManager);
+                                } catch (Exception e) {
+                                    getLogger().log(Level.WARNING, "Exception in generate spawn schematic", e);
+                                }
+                            }
+                        }
+
                         scheduler.queue();
 
                         if (err != null) {

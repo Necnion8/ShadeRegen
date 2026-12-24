@@ -21,6 +21,28 @@ regen:
     nether: resource_nether
     the_end: resource_the_end
 
+  # スポーン場所の生成 (WorldEditが必要です)
+  spawn-schematic:
+    enabled: true
+    file: spawn.schem
+    spawn-position-block: beacon
+
+    # 配置した範囲で保護 (WorldGuardが必要です)
+    protection:
+      enabled: true
+      region-name: spawn
+      expand-vert: true
+
+    # 指定したブロックの範囲でポータルを再配置します (Multiverse-Portalsが必要です)
+    portals:
+      iron_block:
+        # ポータル名
+        name: resource_out
+        # 指定したホログラムを再配置します (DecentHolograms または HolographicDisplays が必要です)
+        hologram-offset-y: 1.5
+        holograms:
+          - resource_gate
+
   # プレイヤーを退避させるワールド (nullでサーバー初期ワールド)
   safe-world: null
 

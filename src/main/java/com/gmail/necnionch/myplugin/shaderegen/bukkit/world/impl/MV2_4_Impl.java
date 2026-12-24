@@ -3,8 +3,10 @@ package com.gmail.necnionch.myplugin.shaderegen.bukkit.world.impl;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.world.WorldManager;
 import com.onarandombox.MultiverseCore.MultiverseCore;
 import com.onarandombox.MultiverseCore.api.MVWorldManager;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -36,6 +38,17 @@ public class MV2_4_Impl implements WorldManager {
     @Override
     public CompletableFuture<Boolean> importAndLoadWorld(String worldName, World.Environment environment) {
         return CompletableFuture.completedFuture(worlds.addWorld(worldName, environment, null, null, null, null));
+    }
+
+    @Override
+    public @Nullable Location getSpawnLocation(String worldName) {
+        return worlds.getMVWorld(worldName).getSpawnLocation();
+    }
+
+    @Override
+    public boolean setSpawnLocation(String worldName, Location location) {
+        worlds.getMVWorld(worldName).setSpawnLocation(location);
+        return worlds.saveWorldsConfig();
     }
 
 }

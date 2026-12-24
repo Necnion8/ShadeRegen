@@ -17,10 +17,12 @@ public class ShadeRegenConfig extends BukkitConfiguration {
     public final GenerateServer generateServer = new GenerateServer(getSection("generate-server"));
     public final PreGenerateTimings pregenTimings = new PreGenerateTimings(getSection("pre-generate-timings"));
     public final AutorunConfig autorun = new AutorunConfig(getSection("regen.autorun"));
+    public final SpawnSchematicConfig spawnSchematic = new SpawnSchematicConfig(getSection("regen.spawn-schematic"));
 
     @Override
     protected boolean onLoaded() {
         autorun.onLoaded(log);
+        spawnSchematic.onLoaded(log);
         return true;
     }
 
