@@ -3,6 +3,8 @@ package com.gmail.necnionch.myplugin.shaderegen.bukkit;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.command.BukkitCommand;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.command.MainCommand;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.config.ShadeRegenConfig;
+import com.gmail.necnionch.myplugin.shaderegen.bukkit.event.ShadeRegenFinishEvent;
+import com.gmail.necnionch.myplugin.shaderegen.bukkit.event.ShadeRegenStartEvent;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.listener.PlayerEventListener;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.regen.ServerWrapper;
 import com.gmail.necnionch.myplugin.shaderegen.bukkit.regen.ShadeGenerator;
@@ -248,6 +250,7 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
             getLogger().info("Start Regenerating: " + String.join(", ", worldNames));
             runningRegen = true;
             scheduler.cancel();
+            getServer().getPluginManager().callEvent(new ShadeRegenStartEvent(worldNames));
 
             AtomicBoolean fails = new AtomicBoolean(false);
             return CompletableFuture.allOf(
@@ -378,6 +381,7 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
 
                         if (err != null) {
                             getLogger().log(Level.SEVERE, "Failed to regenerate", err);
+                            getServer().getPluginManager().callEvent(new ShadeRegenFinishEvent(worldNames, false));
                             return false;
                         }
 
@@ -385,6 +389,7 @@ public final class ShadeRegenPlugin extends JavaPlugin implements Listener {
                             startPregenAsync(null);
                         }
 
+                        getServer().getPluginManager().callEvent(new ShadeRegenFinishEvent(worldNames, false));
                         return true;
                     }, normalExecutor);
         }
